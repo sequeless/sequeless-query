@@ -35,9 +35,10 @@ import org.sequeless.query.field.api.FieldScope;
  *       facet flag (line 595).
  * </ul>
  *
- * <p><b>Released side.</b> The scope's Capabilities. Sortable is max equal to 1. Filterable is always true,
- * because a filter has no cardinality gate in the released query (PropertyMapper.java:274 and query-core main).
- * Facetable is the facet flag.
+ * <p><b>Released side.</b> The scope's Capabilities. Sortable is the property's sortable flag: the {@code sq:sortable}
+ * hint when asserted, otherwise cardinality max equal to 1. Filterable is the property's filterable flag: the
+ * {@code sq:filterable} hint when asserted, otherwise true. Over agreeing subtype definitions, sortable and filterable
+ * hold only when every definition allows them ({@code PropertyMapper.capabilities}). Facetable is the facet flag.
  *
  * <p><b>Expected differences, exactly.</b> Each root, Deliverable and WorkItem, has the same 13-IRI union. The
  * differences are:
