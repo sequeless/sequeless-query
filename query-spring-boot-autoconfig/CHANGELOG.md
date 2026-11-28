@@ -12,6 +12,19 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-schema-adapter bumped to 0.2.3
 
+## [0.5.0](https://github.com/sequeless/sequeless-query/compare/query-spring-boot-autoconfig-v0.4.1...query-spring-boot-autoconfig-v0.5.0) (2026-11-28)
+
+
+### Features
+
+* **query:** sort honours the ontology sortable hint ([#29](https://github.com/sequeless/sequeless-query/issues/29)) ([3a1437d](https://github.com/sequeless/sequeless-query/commit/3a1437de16fac14c43e2fd07ba55190f580d7c07))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+    * org.sequeless:query-schema-adapter bumped to 0.3.0
+
 ## [0.4.1](https://github.com/sequeless/sequeless-query/compare/query-spring-boot-autoconfig-v0.4.0...query-spring-boot-autoconfig-v0.4.1) (2026-11-28)
 
 
