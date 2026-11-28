@@ -118,7 +118,7 @@ final class PropertyMapper {
      * The conflict rule for a property declared by more than one covered type.
      *
      * <p>The definitions agree when they share the kind (attribute or relationship), the datatype or the
-     * target type, and the cardinality. Agreeing definitions give one Field: filterable as always, facetable,
+     * target type, and the cardinality. Agreeing definitions give one Field: filterable, facetable,
      * searchable and sortable only when every definition allows it.
      *
      * <p>Disagreeing definitions never pick one. The Field is still listed, with all four capabilities false,
@@ -254,21 +254,24 @@ final class PropertyMapper {
     }
 
     /**
-     * The capability defaults. Every property filters. Facet, search and sort follow the property's own
-     * flags: sort is {@link PropertyDefinition#sortable()}, which the ontology resolves from the
-     * {@code sq:sortable} hint, or, when the hint is absent, to whether the cardinality maximum is exactly 1.
+     * The capability defaults. Filterable is {@link PropertyDefinition#filterable()}, which is true when the
+     * {@code sq:filterable} hint is absent and otherwise the asserted hint's value. Facet, search and sort
+     * follow the property's own flags: sort is {@link PropertyDefinition#sortable()}, which the ontology
+     * resolves from the {@code sq:sortable} hint, or, when the hint is absent, to whether the cardinality
+     * maximum is exactly 1.
      *
-     * <p>Over several agreeing definitions (subtypes), facet, search and sort hold only when every
+     * <p>Over several agreeing definitions (subtypes), filterable, facet, search and sort hold only when every
      * definition allows them, so no subtype's flag is silently overridden by another's.
      *
      * @param definitions the definitions of one property, all of the same kind, datatype or target and
      *     cardinality; never empty
      */
     private static Capabilities capabilities(List<PropertyDefinition> definitions) {
+        boolean filterable = definitions.stream().allMatch(PropertyDefinition::filterable);
         boolean facet = definitions.stream().allMatch(PropertyDefinition::facet);
         boolean searchable = definitions.stream().allMatch(PropertyDefinition::searchable);
         boolean sortable = definitions.stream().allMatch(PropertyDefinition::sortable);
-        return new Capabilities(true, facet, searchable, sortable);
+        return new Capabilities(filterable, facet, searchable, sortable);
     }
 
     /** An attribute maps by its datatype; a relationship is an object reference. */

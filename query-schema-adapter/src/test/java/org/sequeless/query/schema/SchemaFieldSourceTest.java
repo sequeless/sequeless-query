@@ -205,6 +205,35 @@ class SchemaFieldSourceTest {
     }
 
     @Test
+    void aFilterableHintFalseMakesTheAttributeUnfilterable() {
+        FieldScope scope = resolve(schema(1, concreteType("Person", filterableAttribute("status", false))), "Person");
+
+        assertThat(facetNamed(scope, "status").capabilities().filterable()).isFalse();
+    }
+
+    @Test
+    void subtypesThatDisagreeOnTheFilterableHintAreUnfilterableInEitherOrder() {
+        // Both definitions are the same single-valued INTEGER. One hint says yes and the other no.
+        // The Field is filterable only when every definition allows it, whichever definition comes first.
+        assertThat(facetNamed(filterableConflict(false, true), "status")
+                        .capabilities()
+                        .filterable())
+                .isFalse();
+        assertThat(facetNamed(filterableConflict(true, false), "status")
+                        .capabilities()
+                        .filterable())
+                .isFalse();
+    }
+
+    @Test
+    void subtypesThatBothAllowFilteringAreFilterable() {
+        assertThat(facetNamed(filterableConflict(true, true), "status")
+                        .capabilities()
+                        .filterable())
+                .isTrue();
+    }
+
+    @Test
     void relationshipIsAnObjectReferenceWithATargetClassAndYieldsARelationshipRecord() {
         FieldScope scope = resolve(
                 schema(
@@ -1208,6 +1237,34 @@ class SchemaFieldSourceTest {
                         type("Work", true, List.of()),
                         type("A", false, List.of("Work"), hintedAttribute("status", true, hintA)),
                         type("B", false, List.of("Work"), hintedAttribute("status", true, hintB))),
+                "Work");
+    }
+
+    /** A single-valued facet with an explicit {@code sq:filterable} hint and an asserted {@code sq:sortable} false. */
+    private static AttributeDefinition filterableAttribute(String localName, boolean filterable) {
+        return new AttributeDefinition(
+                iri(localName),
+                label(localName),
+                org.sequeless.ontology.schema.api.Cardinality.exactly(1),
+                true,
+                false,
+                false,
+                false,
+                false,
+                DisplayHints.none(),
+                Datatype.INTEGER,
+                filterable,
+                false);
+    }
+
+    /** Two agreeing subtypes of {@code Work} that both declare {@code status}, each with its own filter hint. */
+    private static FieldScope filterableConflict(boolean hintA, boolean hintB) {
+        return resolve(
+                schema(
+                        1,
+                        type("Work", true, List.of()),
+                        type("A", false, List.of("Work"), filterableAttribute("status", hintA)),
+                        type("B", false, List.of("Work"), filterableAttribute("status", hintB))),
                 "Work");
     }
 
