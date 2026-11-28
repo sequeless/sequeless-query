@@ -12,6 +12,9 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-schema-adapter bumped to 0.2.3
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-schema-adapter bumped to 0.4.0
+
 ## [0.5.0](https://github.com/sequeless/sequeless-query/compare/query-spring-boot-autoconfig-v0.4.1...query-spring-boot-autoconfig-v0.5.0) (2026-11-28)
 
 
