@@ -3,6 +3,13 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.1.1
 
+## [0.3.0](https://github.com/sequeless/sequeless-query/compare/query-schema-adapter-v0.2.4...query-schema-adapter-v0.3.0) (2026-11-28)
+
+
+### Features
+
+* **query:** sort honours the ontology sortable hint ([#29](https://github.com/sequeless/sequeless-query/issues/29)) ([3a1437d](https://github.com/sequeless/sequeless-query/commit/3a1437de16fac14c43e2fd07ba55190f580d7c07))
+
 ## [0.2.4](https://github.com/sequeless/sequeless-query/compare/query-schema-adapter-v0.2.3...query-schema-adapter-v0.2.4) (2026-11-28)
 
 
