@@ -12,6 +12,7 @@ import static org.sequeless.query.schema.SchemaFixtures.classRef;
 import static org.sequeless.query.schema.SchemaFixtures.concreteType;
 import static org.sequeless.query.schema.SchemaFixtures.idOf;
 import static org.sequeless.query.schema.SchemaFixtures.iri;
+import static org.sequeless.query.schema.SchemaFixtures.label;
 import static org.sequeless.query.schema.SchemaFixtures.path;
 import static org.sequeless.query.schema.SchemaFixtures.relationship;
 import static org.sequeless.query.schema.SchemaFixtures.request;
@@ -30,7 +31,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
+import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Datatype;
+import org.sequeless.ontology.schema.api.DisplayHints;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.query.field.api.Capabilities;
@@ -133,6 +136,72 @@ class SchemaFieldSourceTest {
         assertThat(scope.facets())
                 .extracting(field -> field.capabilities().sortable())
                 .containsExactly(true, true, false, false, false);
+    }
+
+    @Test
+    void aSortHintFalseOnASingleValuedPropertyMakesItUnsortable() {
+        FieldScope scope = resolve(schema(1, concreteType("Person", hintedAttribute("status", true, false))), "Person");
+
+        assertThat(facetNamed(scope, "status").capabilities().sortable()).isFalse();
+    }
+
+    @Test
+    void aSortHintTrueOnAMultiValuedPropertyMakesItSortable() {
+        FieldScope scope = resolve(schema(1, concreteType("Person", hintedAttribute("tags", false, true))), "Person");
+
+        assertThat(facetNamed(scope, "tags").capabilities().sortable()).isTrue();
+    }
+
+    @Test
+    void aPropertyWithNoSortHintUsesTheCardinalityDefault() {
+        // No hint: sortable exactly when the cardinality max is 1, so an unbounded property stays unsortable.
+        FieldScope scope = resolve(
+                schema(
+                        1,
+                        concreteType(
+                                "Person",
+                                attribute(
+                                        "single",
+                                        Datatype.INTEGER,
+                                        org.sequeless.ontology.schema.api.Cardinality.exactly(1),
+                                        true,
+                                        false),
+                                attribute(
+                                        "many",
+                                        Datatype.INTEGER,
+                                        org.sequeless.ontology.schema.api.Cardinality.optional(),
+                                        true,
+                                        false))),
+                "Person");
+
+        assertThat(facetNamed(scope, "single").capabilities().sortable()).isTrue();
+        assertThat(facetNamed(scope, "many").capabilities().sortable()).isFalse();
+    }
+
+    @Test
+    void subtypesThatDisagreeOnTheSortHintAreUnsortableInEitherOrder() {
+        // Both definitions share exactly(1), so the default would say sortable. One hint says yes and the other no.
+        // The Field is sortable only when every definition allows it, whichever definition comes first.
+        assertThat(facetNamed(sortHintConflict(true, false), "status")
+                        .capabilities()
+                        .sortable())
+                .isFalse();
+        assertThat(facetNamed(sortHintConflict(false, true), "status")
+                        .capabilities()
+                        .sortable())
+                .isFalse();
+    }
+
+    @Test
+    void subtypesThatAgreeOnTheSortHintKeepThatAnswer() {
+        assertThat(facetNamed(sortHintConflict(true, true), "status")
+                        .capabilities()
+                        .sortable())
+                .isTrue();
+        assertThat(facetNamed(sortHintConflict(false, false), "status")
+                        .capabilities()
+                        .sortable())
+                .isFalse();
     }
 
     @Test
@@ -1109,6 +1178,37 @@ class SchemaFieldSourceTest {
 
     private static FieldScope resolve(Schema schema, String rootLocalName) {
         return source(schema).resolve(request(rootLocalName));
+    }
+
+    /** A facet of the given cardinality (single-valued or unbounded) with an explicit {@code sq:sortable} hint. */
+    private static AttributeDefinition hintedAttribute(String localName, boolean singleValued, boolean sortable) {
+        org.sequeless.ontology.schema.api.Cardinality cardinality = singleValued
+                ? org.sequeless.ontology.schema.api.Cardinality.exactly(1)
+                : org.sequeless.ontology.schema.api.Cardinality.optional();
+        return new AttributeDefinition(
+                iri(localName),
+                label(localName),
+                cardinality,
+                true,
+                false,
+                false,
+                false,
+                false,
+                DisplayHints.none(),
+                Datatype.INTEGER,
+                true,
+                sortable);
+    }
+
+    /** Two agreeing subtypes of {@code Work} that both declare {@code status}, each with its own sort hint. */
+    private static FieldScope sortHintConflict(boolean hintA, boolean hintB) {
+        return resolve(
+                schema(
+                        1,
+                        type("Work", true, List.of()),
+                        type("A", false, List.of("Work"), hintedAttribute("status", true, hintA)),
+                        type("B", false, List.of("Work"), hintedAttribute("status", true, hintB))),
+                "Work");
     }
 
     private static void assertCode(ThrowingCallable call, FieldErrorCode code) {
