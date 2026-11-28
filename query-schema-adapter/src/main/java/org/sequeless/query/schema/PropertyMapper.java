@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Datatype;
@@ -119,9 +118,8 @@ final class PropertyMapper {
      * The conflict rule for a property declared by more than one covered type.
      *
      * <p>The definitions agree when they share the kind (attribute or relationship), the datatype or the
-     * target type, and the cardinality. Agreeing definitions give one Field: filterable as always, facetable
-     * and searchable only when every definition allows it, and sortable by the Q-sort rule, which the
-     * agreeing cardinality makes the same for all of them.
+     * target type, and the cardinality. Agreeing definitions give one Field: filterable as always, facetable,
+     * searchable and sortable only when every definition allows it.
      *
      * <p>Disagreeing definitions never pick one. The Field is still listed, with all four capabilities false,
      * type {@link FieldType#UNKNOWN}, cardinality {@link Cardinality#MANY} (it may hold several values), no
@@ -256,14 +254,12 @@ final class PropertyMapper {
     }
 
     /**
-     * The capability defaults. Every property filters, and facet and search follow the property's own
-     * flags. A property is sortable when it holds at most one value per object (cardinality max is
-     * present and equal to 1). This overrides an earlier rule for sort only, decided for the
-     * sequeless-prototype cut-over. Change a default here and nowhere else.
+     * The capability defaults. Every property filters. Facet, search and sort follow the property's own
+     * flags: sort is {@link PropertyDefinition#sortable()}, which the ontology resolves from the
+     * {@code sq:sortable} hint, or, when the hint is absent, to whether the cardinality maximum is exactly 1.
      *
-     * <p>Over several agreeing definitions (subtypes), facet and search hold only when every
-     * definition allows them, so no subtype's flag is silently overridden by another's. Sort needs no such
-     * rule: the definitions agree on cardinality, so the first one's cardinality answers for all of them.
+     * <p>Over several agreeing definitions (subtypes), facet, search and sort hold only when every
+     * definition allows them, so no subtype's flag is silently overridden by another's.
      *
      * @param definitions the definitions of one property, all of the same kind, datatype or target and
      *     cardinality; never empty
@@ -271,12 +267,8 @@ final class PropertyMapper {
     private static Capabilities capabilities(List<PropertyDefinition> definitions) {
         boolean facet = definitions.stream().allMatch(PropertyDefinition::facet);
         boolean searchable = definitions.stream().allMatch(PropertyDefinition::searchable);
-        return new Capabilities(true, facet, searchable, isSortable(definitions.get(0)));
-    }
-
-    private static boolean isSortable(PropertyDefinition property) {
-        OptionalInt max = property.cardinality().max();
-        return max.isPresent() && max.getAsInt() == 1;
+        boolean sortable = definitions.stream().allMatch(PropertyDefinition::sortable);
+        return new Capabilities(true, facet, searchable, sortable);
     }
 
     /** An attribute maps by its datatype; a relationship is an object reference. */
