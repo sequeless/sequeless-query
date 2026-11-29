@@ -5,6 +5,9 @@
     * org.sequeless:query-core bumped to 0.1.1,
     * org.sequeless:query-field-testfixtures bumped to 0.1.1
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-core bumped to 0.2.3
+
 ## [0.2.2](https://github.com/sequeless/sequeless-query/compare/query-testkit-v0.2.1...query-testkit-v0.2.2) (2026-11-28)
 
 
