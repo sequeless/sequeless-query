@@ -212,6 +212,15 @@ class SchemaFieldSourceTest {
     }
 
     @Test
+    void describeOfAFilterableHintFalseAttributeThrowsPathNotFilterable() {
+        FieldSource source = source(schema(1, concreteType("Person", filterableAttribute("status", false))));
+
+        assertCode(
+                () -> source.describe(request("Person"), path(segment("status", null))),
+                FieldErrorCode.PATH_NOT_FILTERABLE);
+    }
+
+    @Test
     void subtypesThatDisagreeOnTheFilterableHintAreUnfilterableInEitherOrder() {
         // Both definitions are the same single-valued INTEGER. One hint says yes and the other no.
         // The Field is filterable only when every definition allows it, whichever definition comes first.
