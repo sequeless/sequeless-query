@@ -3,6 +3,13 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.1.1
 
+## [0.2.3](https://github.com/sequeless/sequeless-query/compare/query-core-v0.2.2...query-core-v0.2.3) (2026-11-29)
+
+
+### Documentation
+
+* PropertyRef javadoc records the kept split and host bridge ([#36](https://github.com/sequeless/sequeless-query/issues/36)) ([908585b](https://github.com/sequeless/sequeless-query/commit/908585b41f80231d28624e3d91a6260436c7edbb))
+
 ## [0.2.2](https://github.com/sequeless/sequeless-query/compare/query-core-v0.2.1...query-core-v0.2.2) (2026-11-28)
 
 
