@@ -15,7 +15,7 @@ make verify    # confirm a green baseline
 
 Your `~/.m2/settings.xml` needs a `github` server entry (`server-id: github`). Set its password to `${env.GITHUB_PACKAGES_TOKEN}`.
 
-CI runs the reusable workflows from `sequeless-build`, pinned to `workflows-v0.1.3`.
+CI runs the reusable workflows from `sequeless-build`, pinned by commit SHA to `workflows-v0.1.4`.
 
 There are no local git hooks. Conventional Commits are checked in CI, not on commit.
 
