@@ -169,7 +169,7 @@ sequenceDiagram
 
 ### Read flow
 
-`DefaultQueryService.read` starts the read flow at `query-core/src/main/java/org/sequeless/query/internal/DefaultQueryService.java:88`. `ReadPort.read` is declared at `query-core/src/main/java/org/sequeless/query/spi/ReadPort.java:47`. `PostgresReadPort.read` implements it at `query-postgres-jsonb-adapter/src/main/java/org/sequeless/query/postgres/PostgresReadPort.java:51`.
+`DefaultQueryService.read` starts the read flow at `query-core/src/main/java/org/sequeless/query/internal/DefaultQueryService.java:88`. The `ReadPort` interface declares `read` at `query-core/src/main/java/org/sequeless/query/spi/ReadPort.java:47`. `PostgresReadPort.read` implements it at `query-postgres-jsonb-adapter/src/main/java/org/sequeless/query/postgres/PostgresReadPort.java:51`.
 
 ```mermaid
 sequenceDiagram
