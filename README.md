@@ -16,7 +16,7 @@ Every module is pre-1.0. Each module version comes from `.release-please-manifes
 
 ### Fit in the org
 
-The Query side reads the `sq_object` table that the Command side owns. It requires `kernel-identity` from sequeless-kernel, `schema-contract` from sequeless-ontology, and `filter-core` from sequeless-filter.
+The Query side reads the `sq_object` table that the Command side owns. It requires `kernel-identity` and `kernel-values` from sequeless-kernel, `schema-contract` from sequeless-ontology, and `filter-core`, `filter-sql-adapter` and `filter-sql-postgres-adapter` from sequeless-filter.
 
 ## Concepts
 
