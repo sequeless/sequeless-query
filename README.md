@@ -16,11 +16,11 @@ Every module is pre-1.0. Each module version comes from `.release-please-manifes
 
 ### Fit in the org
 
-The Query side reads the `sq_object` table that the Command side owns. It requires `kernel-identity` and `schema-contract` from sequeless-ontology, and `filter-core` from sequeless-filter.
+The Query side reads the `sq_object` table that the Command side owns. It requires `kernel-identity` from sequeless-kernel, `schema-contract` from sequeless-ontology, and `filter-core` from sequeless-filter.
 
 ## Concepts
 
-The glossary defines these terms: [GLOSSARY.md](GLOSSARY.md).
+[GLOSSARY.md](GLOSSARY.md) defines the terms of this repository.
 
 ## Modules
 
@@ -183,7 +183,8 @@ sequenceDiagram
     QueryService->>DefaultQueryService: read
     DefaultQueryService->>ReadPort: read
     ReadPort->>PostgresReadPort: read (one SELECT in a read-only transaction)
-    PostgresReadPort-->>Host: Optional of ObjectView (empty when the object is missing)
+    PostgresReadPort-->>DefaultQueryService: Optional of ObjectView (empty when the object is missing)
+    DefaultQueryService-->>Host: Optional of ObjectView
 ```
 
 ## Contracts

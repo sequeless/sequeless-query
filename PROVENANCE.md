@@ -1,6 +1,6 @@
 # Provenance
 
-- Created from `sequeless/sequeless-template@125d7fe` with the template script `scripts/init-repo.sh query --github`.
+- Source: `sequeless/sequeless-template@125d7fe`, through the template script `scripts/init-repo.sh query --github`.
 - Date: 2026-11-26
 - Spec: sequeless-prototype #42.
 
@@ -10,11 +10,11 @@
   - `facet-core/src/main/java/org/sequeless/ontology/facet/core/{api,spi,internal}/*.java`, renamed: `Facet*` to `Field*`, `FacetSource` to `FieldSource`, `FacetPathCodec` to `FieldPathCodec`, `FacetMerger` to `FieldMerger`. The kernel-identity `Principal` replaces the facet-core `Principal`.
   - `facet-core/src/test/java/org/sequeless/ontology/facet/core/**`
   - `facet-core/pom.xml`, `facet-core/src/test/.../BoundaryRulesTest.java`
-  - The Field contract spec is a copy of the facet-contract design doc with renamed prose.
+  - The facet-contract design doc is the source of the Field contract wording, with renamed prose.
 - Source paths, now in `query-field-testfixtures` (package `org.sequeless.query.field.testfixtures`):
   - `facet-core-testfixtures/src/main/java/org/sequeless/ontology/facet/core/testfixtures/*.java`
   - `facet-core-testfixtures/src/test/java/org/sequeless/ontology/facet/core/testfixtures/*.java`
-- Source ADRs in sequeless-ontology, read and not copied: the facet-core zero-dependency ADR (amended here) and the facet-core move ADR (accepted here).
+- Source ADRs in sequeless-ontology, read and not copied: the facet-core zero-dependency ADR and the facet-core move ADR.
 - Changes made in the move: `OntologyVersionRef` replaces the version IRI strings; `FieldScopeRequest.tenantId` is kernel-identity `TenantId`; `StampCalculator` sorts versions numerically; `FieldSource.rootClasses(TenantId)` is added.
 
 ## Consumed, not copied
@@ -24,7 +24,7 @@
 
 ## Code from sequeless-prototype at `48a0cc6` (main), in later changes of the same spec
 
-- Ported to `query-core`, `query-testkit` and `query-postgres-jsonb-adapter`, not copied byte for byte:
+- Source paths, now in `query-core`, `query-testkit` and `query-postgres-jsonb-adapter` with changes:
   - `sequeless-spi/src/main/java/org/sequeless/spi/query/{BrowsePort,ReadPort,IndexPreparationPort,Query,QueryResult,FacetBucket,ObjectView,ReadRequest,Sort,Direction}.java`
   - `sequeless-spi/src/main/java/org/sequeless/spi/object/{Page,Audit,PropertyRef,TypeRef}.java`
   - `sequeless-spi-testkit/src/main/java/org/sequeless/testkit/query/{BrowseContract,ReadContract,ObjectViews,QueryFixtures}.java`
