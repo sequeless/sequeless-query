@@ -10,7 +10,7 @@ Spring Boot hosts add `query-spring-boot-autoconfig`, which wires the other modu
 <dependency>
   <groupId>org.sequeless</groupId>
   <artifactId>query-spring-boot-autoconfig</artifactId>
-  <version><version></version>
+  <version>VERSION</version>
 </dependency>
 ```
 
