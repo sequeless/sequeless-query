@@ -1,30 +1,26 @@
 # sequeless-query
 
-sequeless-query is the Query side of Sequeless, which provides Browse, Read, and index preparation over the Field contract.
+## Overview
+
+### What it is
+
+sequeless-query is the Query side of a CQRS split. It provides Browse, Read, and index preparation over the Field contract.
+
+### Who uses it
+
+Spring Boot hosts use the `query-spring-boot-autoconfig` module. Adapter authors use the SPI and the `query-testkit` module.
+
+### Status
+
+Every module is pre-1.0. Each module version comes from `.release-please-manifest.json`.
+
+### Fit in the org
+
+The Query side reads the `sq_object` table that the Command side owns. It requires `kernel-identity` and `kernel-values` from sequeless-kernel, `schema-contract` from sequeless-ontology, and `filter-core`, `filter-sql-adapter` and `filter-sql-postgres-adapter` from sequeless-filter.
 
 ## Concepts
 
-| Term | Meaning |
-|---|---|
-| Host | The application that uses this library. |
-| Query side | The read side of Sequeless. It provides Browse, Read, and index preparation. |
-| Command side | The write side of Sequeless. The Query side reads the `sq_object` table, which the Command side owns. |
-| Field | A queryable property, reached from a root class. A Field has a type, a cardinality, and Capabilities. |
-| Capabilities | 4 independent flags of a Field: `filterable`, `facetable`, `searchable`, and `sortable`. No flag implies another. |
-| Field contract | The vocabulary of the `query-field` module. It states what a caller can filter, facet, search, and sort. The Query side sees the schema only through this contract. |
-| FieldSource | The port that resolves a FieldScope from a FieldScopeRequest. |
-| FieldScopeRequest | The input to FieldSource. It names the tenant, the root class, the VersionPolicy, and the optional Principal. |
-| FieldScope | The result of resolving a FieldScopeRequest. It holds the Fields of a root class and the relationships that a caller can follow. |
-| VersionPolicy | The rule that reconciles several ontology versions. It is `Union`, `Intersection`, or `Pinned`. |
-| Browse | A query over stored objects. It filters, sorts, pages, counts facet buckets, and searches text. |
-| Read | A lookup of a stored object by its identifier. It returns an empty result when the object does not exist, is soft-deleted, or belongs to another tenant. |
-| Index preparation | The creation of the index structures that Browse and Read use. The host calls `QueryService.prepare` after each ontology version becomes active. |
-| Ontology version | A version of an ontology. The `OntologyVersionRef` type holds its number, which is 1 or greater. |
-| Principal | The identity of the requester. It comes from kernel-identity, and it holds an identifier and a set of roles. |
-| Concept scheme | A shared vocabulary of concepts. It is not tenant-owned. A Field can name 1 scheme, and `ConceptSource` reads its concepts. |
-| Merge conflict | A disagreement on the `FieldType` or `Cardinality` of 1 property between versions in scope. The Field carries a `FieldConflict`. |
-| Port | An interface that connects the core to other code. The 3 Query ports are `BrowsePort`, `ReadPort`, and `IndexPreparationPort`. |
-| Adapter | A class that implements a port. |
+[GLOSSARY.md](GLOSSARY.md) defines the terms of this repository.
 
 ## Modules
 
@@ -32,13 +28,13 @@ The root `pom.xml` is an aggregator. It is not deployed. It lists 7 modules.
 
 | Module | Role | Version |
 |---|---|---|
-| `query-field` | The Field contract: the `Field`, `FieldScope`, `FieldSource`, and `ConceptSource` types. | 0.1.1 |
-| `query-field-testfixtures` | Test fixtures, an in-memory `FieldSource`, and contract tests for `FieldSource` implementations. | 0.2.0 |
-| `query-core` | `QueryService`, the 3 Query ports, and the use cases. | 0.2.1 |
-| `query-schema-adapter` | `SchemaFieldSource`, which builds Fields from the schema contract. | 0.2.3 |
-| `query-postgres-jsonb-adapter` | Postgres adapters for the 3 Query ports, and the Query migrations. | 0.2.1 |
-| `query-testkit` | Contract tests and in-memory references for the 3 Query ports. | 0.2.1 |
-| `query-spring-boot-autoconfig` | Spring Boot autoconfiguration that wires the other modules. | 0.4.0 |
+| `query-field` | The Field contract: the `Field`, `FieldScope`, `FieldSource`, and `ConceptSource` types. | 0.1.2 |
+| `query-field-testfixtures` | Test fixtures, an in-memory `FieldSource`, and contract tests for `FieldSource` implementations. | 0.2.1 |
+| `query-core` | `QueryService`, the 3 Query ports, and the use cases. | 0.2.3 |
+| `query-schema-adapter` | `SchemaFieldSource`, which builds Fields from the schema contract. | 0.4.0 |
+| `query-postgres-jsonb-adapter` | Postgres adapters for the 3 Query ports, and the Query migrations. | 0.3.0 |
+| `query-testkit` | Contract tests and in-memory references for the 3 Query ports. | 0.3.0 |
+| `query-spring-boot-autoconfig` | Spring Boot autoconfiguration that wires the other modules. | 0.7.0 |
 
 The modules depend on each other as follows:
 
@@ -171,9 +167,45 @@ sequenceDiagram
     QS-->>Host: IndexPreparationResult
 ```
 
+### Read flow
+
+`DefaultQueryService.read` starts the read flow at `query-core/src/main/java/org/sequeless/query/internal/DefaultQueryService.java:88`. The `ReadPort` interface declares `read` at `query-core/src/main/java/org/sequeless/query/spi/ReadPort.java:47`. `PostgresReadPort.read` implements it at `query-postgres-jsonb-adapter/src/main/java/org/sequeless/query/postgres/PostgresReadPort.java:51`.
+
+```mermaid
+sequenceDiagram
+    participant Host
+    participant QueryService
+    participant DefaultQueryService
+    participant ReadPort
+    participant PostgresReadPort
+
+    Host->>QueryService: read(...)
+    QueryService->>DefaultQueryService: read
+    DefaultQueryService->>ReadPort: read
+    ReadPort->>PostgresReadPort: read (one SELECT in a read-only transaction)
+    PostgresReadPort-->>DefaultQueryService: Optional of ObjectView (empty when the object is missing)
+    DefaultQueryService-->>Host: Optional of ObjectView
+```
+
 ## Contracts
 
 The Query side has 3 contracts. The API is what the host calls. The SPI is what adapters implement. The Field contract is the vocabulary that both sides share.
+
+### Public contracts
+
+| Contract | Kind | Source |
+|---|---|---|
+| `QueryService` | API | `query-core/src/main/java/org/sequeless/query/api/QueryService.java:13` |
+| `BrowsePort` | SPI | `query-core/src/main/java/org/sequeless/query/spi/BrowsePort.java:82` |
+| `ReadPort` | SPI | `query-core/src/main/java/org/sequeless/query/spi/ReadPort.java:34` |
+| `IndexPreparationPort` | SPI | `query-core/src/main/java/org/sequeless/query/spi/IndexPreparationPort.java:53` |
+| `FieldSource` | SPI | `query-field/src/main/java/org/sequeless/query/field/spi/FieldSource.java:41` |
+| `ConceptSource` | SPI | `query-field/src/main/java/org/sequeless/query/field/spi/ConceptSource.java:27` |
+| `VersionPolicy` | API | `query-field/src/main/java/org/sequeless/query/field/api/VersionPolicy.java:22` |
+
+The Query side has no HTTP endpoints and no configuration properties class.
+
+The modules `query-schema-adapter` and `query-field-testfixtures` import the `org.sequeless.query.field.internal` package, so it is not a stable boundary.
 
 ### API for hosts
 
@@ -373,6 +405,7 @@ classDiagram
     Field --> ConceptSchemeRef : conceptScheme
     ConceptSource --> Concept : returns
     ConceptSource --> ConceptQuery : takes
+    note for ConceptSource "No production implementation exists. InMemoryConceptSource is a test fixture."
 ```
 
 Status: no production `ConceptSource` exists. Only `InMemoryConceptSource` in `query-field-testfixtures` implements it. `ConceptSourceContractTest` in the same module tests it.
@@ -432,7 +465,7 @@ The module `query-spring-boot-autoconfig` wires the Query side into a Spring Boo
 <dependency>
   <groupId>org.sequeless</groupId>
   <artifactId>query-spring-boot-autoconfig</artifactId>
-  <version>0.4.0</version>
+  <version>0.7.0</version>
 </dependency>
 ```
 
@@ -455,6 +488,31 @@ The autoconfiguration skips a bean when the host defines a bean of the same type
 
 - `QueryAutoConfiguration` registers no bean unless the host defines a `SchemaSource` bean and a `DataSource` bean.
 - `QueryServiceAutoConfiguration` registers `queryService` only when a `SchemaSource` bean and the 4 other Query beans exist.
+
+The wiring below follows `query-spring-boot-autoconfig/src/main/java/org/sequeless/query/autoconfig/QueryAutoConfiguration.java:42-88` and `QueryServiceAutoConfiguration.java:25-37`.
+
+```mermaid
+flowchart TD
+    DSAC["DataSourceAutoConfiguration"]
+    QAC["QueryAutoConfiguration<br/>conditional on SchemaSource and DataSource"]
+    FS["FieldSource<br/>conditional on missing bean"]
+    BP["BrowsePort<br/>conditional on missing bean"]
+    RP["ReadPort<br/>conditional on missing bean"]
+    IP["IndexPreparationPort<br/>conditional on missing bean"]
+    QSAC["QueryServiceAutoConfiguration<br/>conditional on the five beans, after QueryAutoConfiguration"]
+    QS["QueryService"]
+
+    DSAC --> QAC
+    QAC --> FS
+    QAC --> BP
+    QAC --> RP
+    QAC --> IP
+    FS --> QSAC
+    BP --> QSAC
+    RP --> QSAC
+    IP --> QSAC
+    QSAC --> QS
+```
 
 ### Bean order
 
@@ -544,6 +602,17 @@ Maven Enforcer also checks the build. The parent POM, `sequeless-build-parent`, 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the workflow, and the commit format.
+
+## Direction
+
+Merged pull requests in this repository belong to these themes.
+
+- Query-side contracts (#2, #5, #8, #10, #11, #12)
+- Ontology-driven sort and filter (#21, #24, #29, #31, #35)
+- Release hardening (#13, #15, #18, #19)
+- Workflows pinned to workflows-v0.1.4 (#39)
+
+Renovate lists open dependency updates in issue #1.
 
 ## Additional information
 

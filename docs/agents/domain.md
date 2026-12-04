@@ -15,8 +15,8 @@ Skills and agents reading domain docs follow these rules:
 
 1. **Glossary first**: Always read `GLOSSARY.md` before an ADR, since terms are defined there.
 2. **One glossary**: There is one shared glossary for the whole repo.
-3. **ADR structure**: Each ADR is a Markdown file in `docs/adr/` with a kebab-case name (e.g., `0001-event-sourcing.md`). Use the [ADR template](https://adr.github.io/madr/) or your own format, but include a **Status** field (Proposed, Accepted, Deprecated, Superseded).
-4. **Linking**: ADRs may reference each other; use relative links (e.g., `[0002](0002-caching-strategy.md)`).
+3. **ADR structure**: Each ADR is a Markdown file in `docs/adr/` with a kebab-case name such as `NNNN-title.md`, where `NNNN` is the next ADR number. Use the ADR template at `docs/adr/template.md` or your own format, and include a **Status** field (Proposed, Accepted, Deprecated, Superseded).
+4. **Linking**: ADRs may reference each other with relative links such as `[NNNN](NNNN-title.md)`.
 
 ## For humans
 
