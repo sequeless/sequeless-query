@@ -9,7 +9,7 @@ Library modules build with `--release 25`. Each module takes its parent from `se
 Maven reads the `github` package registry, so a read token is needed:
 
 ```bash
-export GITHUB_PACKAGES_TOKEN=<PAT with read:packages>   # locally; CI reads the org secret
+export GITHUB_PACKAGES_TOKEN=<PAT with read:packages>   # locally; CI reads the PACKAGES_READ_TOKEN organisation secret
 make verify    # confirm a green baseline
 ```
 
