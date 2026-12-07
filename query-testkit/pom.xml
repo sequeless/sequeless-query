@@ -12,7 +12,7 @@
 
   <groupId>org.sequeless</groupId>
   <artifactId>query-testkit</artifactId>
-  <version>0.4.1</version>
+  <version>0.5.0</version>
   <name>query-testkit</name>
   <description>Contract tests and in-memory references for the Query ports: BrowsePort, ReadPort and IndexPreparationPort</description>
 
