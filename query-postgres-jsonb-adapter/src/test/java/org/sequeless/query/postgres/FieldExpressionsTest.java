@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.sequeless.query.postgres.TestFields.direct;
 import static org.sequeless.query.postgres.TestFields.traversal;
 
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +14,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sequeless.query.api.InvalidQueryException;
 import org.sequeless.query.field.api.FieldType;
+import org.sequeless.query.field.api.OntologyVersionRef;
+import org.sequeless.query.field.api.StateField;
 
 class FieldExpressionsTest {
 
@@ -133,5 +136,17 @@ class FieldExpressionsTest {
     void stableCastsAndTypesWithNoExpressionAreNotIndexable(FieldType type) {
         // DATE and DATETIME cast text with date_in and timestamptz_in, which are STABLE on postgres:18.
         assertThat(FieldExpressions.indexable(type)).isFalse();
+    }
+
+    @Test
+    void stateFieldIsTheStateColumn() {
+        assertThat(FieldExpressions.sqlOf(StateField.field(Set.of(new OntologyVersionRef(1)))))
+                .isEqualTo("(state)");
+    }
+
+    @Test
+    void stateFieldBucketTextCastsTheColumnToText() {
+        assertThat(FieldExpressions.bucketTextOf(StateField.field(Set.of(new OntologyVersionRef(1)))))
+                .isEqualTo("(((state))::text)");
     }
 }

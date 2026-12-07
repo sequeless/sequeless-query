@@ -7,6 +7,7 @@ import org.sequeless.query.api.FieldKey;
 import org.sequeless.query.api.InvalidQueryException;
 import org.sequeless.query.field.api.Field;
 import org.sequeless.query.field.api.FieldType;
+import org.sequeless.query.field.api.StateField;
 
 /**
  * The one place a Field becomes SQL over {@code sq_object.props}. The filter's WHERE
@@ -83,6 +84,10 @@ final class FieldExpressions {
         if (field.path().isTraversing()) {
             throw new InvalidQueryException(List.of("traversal path '" + FieldKey.encode(field.path())
                     + "' has no SQL expression: only a direct Field does"));
+        }
+        // The state Field is the state column, not a property in props.
+        if (StateField.KEY.equals(FieldKey.encode(field.path()))) {
+            return "(state)";
         }
         String iri = field.path().segments().get(0).iri();
         String head = "(props -> " + literal(iri);

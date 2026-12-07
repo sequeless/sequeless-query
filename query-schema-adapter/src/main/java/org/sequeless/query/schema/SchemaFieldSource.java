@@ -23,6 +23,7 @@ import org.sequeless.query.field.api.FieldScopeRequest;
 import org.sequeless.query.field.api.OntologyVersionRef;
 import org.sequeless.query.field.api.PathSegment;
 import org.sequeless.query.field.api.Relationship;
+import org.sequeless.query.field.api.StateField;
 import org.sequeless.query.field.api.VersionPolicy;
 import org.sequeless.query.field.internal.StampCalculator;
 import org.sequeless.query.field.spi.FieldSource;
@@ -65,7 +66,12 @@ public final class SchemaFieldSource implements FieldSource {
         PropertyMapper mapper = new PropertyMapper(view);
         // A root covers its own properties and every transitive subtype's, abstract ones included.
         List<TypeDefinition> covered = view.typeAndSubtypes(root);
-        List<Field> facets = mapper.unionFields(covered);
+        // The state Field comes last, so the positions of the property Fields do not move. A property with the
+        // state IRI takes its place instead.
+        List<Field> facets = new ArrayList<>(mapper.unionFields(covered));
+        if (!declaresStateIri(covered)) {
+            facets.add(StateField.field(view.versions()));
+        }
         Set<ClassRef> concreteTypes = view.concreteTypes(root);
         String stamp = StampCalculator.stamp(request, view.versions(), concreteTypes);
         return new FieldScope(
@@ -136,6 +142,9 @@ public final class SchemaFieldSource implements FieldSource {
         SchemaView view = view(request.tenantId());
         TypeDefinition root = root(view, request.root());
         requireActiveVersion(view, request.versionPolicy());
+        if (StateField.isState(path)) {
+            return StateField.field(view.versions());
+        }
         PropertyMapper mapper = new PropertyMapper(view);
         PathWalk walk = new PathWalk(view, root, request.traversal(), path);
         List<TypeDefinition> covered = view.typeAndSubtypes(root);
@@ -217,6 +226,13 @@ public final class SchemaFieldSource implements FieldSource {
         return index == 0
                 ? mapper.groupNamed(covered, segment)
                 : walk.find(segment).stream().toList();
+    }
+
+    /** Whether a covered type declares a property with the state IRI, which then stands in for the state Field. */
+    private static boolean declaresStateIri(List<TypeDefinition> covered) {
+        return covered.stream()
+                .flatMap(type -> type.properties().stream())
+                .anyMatch(property -> StateField.IRI.equals(property.iri()));
     }
 
     private static TypeDefinition root(SchemaView view, ClassRef root) {

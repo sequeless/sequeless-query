@@ -18,6 +18,7 @@ import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.query.field.api.Field;
 import org.sequeless.query.field.api.FieldScope;
+import org.sequeless.query.field.api.StateField;
 
 /**
  * The released union agrees with the prototype's union on the reference ontology, for each abstract root, up to
@@ -175,6 +176,10 @@ class ReferenceOntologyPrototypeParityTest {
         FieldScope scope = ReferenceOntologyParityTest.resolve(schema, rootIri);
         Map<String, Answer> answers = new TreeMap<>();
         for (Field field : scope.facets()) {
+            // The state Field is not a property of the ontology, so the prototype union has no answer for it.
+            if (StateField.isState(field.path())) {
+                continue;
+            }
             answers.put(
                     field.path().asSlugPath(),
                     new Answer(

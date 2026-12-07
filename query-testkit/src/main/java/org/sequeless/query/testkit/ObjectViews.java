@@ -13,7 +13,7 @@ import org.sequeless.query.api.TypeRef;
 
 /**
  * Builds the stored form of a fixture object for {@link ObjectSeeder#seed}. Every object is created
- * and last changed by the same fixture author at the same instant, and has no lifecycle state.
+ * and last changed by the same fixture author at the same instant, and has no lifecycle state unless one is given.
  */
 final class ObjectViews {
 
@@ -39,7 +39,30 @@ final class ObjectViews {
             Map<PropertyRef, Value> properties,
             Instant createdAt,
             boolean deleted) {
+        return of(id, type, tenant, version, Optional.empty(), properties, createdAt, deleted);
+    }
+
+    /**
+     * @param id the object's identity
+     * @param type the class IRI the object is an instance of
+     * @param tenant the tenant the object belongs to
+     * @param version the object's version, at least 1
+     * @param state the object's lifecycle state IRI, or empty when its type has no state machine
+     * @param properties the property values keyed by property IRI
+     * @param createdAt the creation and last-change instant
+     * @param deleted whether the object is soft-deleted
+     * @return the view a seeding call stores
+     */
+    static ObjectView of(
+            ObjectId id,
+            String type,
+            TenantId tenant,
+            long version,
+            Optional<String> state,
+            Map<PropertyRef, Value> properties,
+            Instant createdAt,
+            boolean deleted) {
         Audit audit = new Audit(createdAt, AUTHOR, createdAt, AUTHOR);
-        return new ObjectView(id, new TypeRef(type), tenant, version, Optional.empty(), properties, audit, deleted);
+        return new ObjectView(id, new TypeRef(type), tenant, version, state, properties, audit, deleted);
     }
 }
