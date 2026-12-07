@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/sequeless/sequeless-query/compare/query-field-v0.1.2...query-field-v0.2.0) (2026-12-07)
+
+
+### Features
+
+* **query:** add a state field over the state column ([8ee3645](https://github.com/sequeless/sequeless-query/commit/8ee36455f0f8ebfea5ee3b7ca5656f898ca9927f))
+
 ## [0.1.2](https://github.com/sequeless/sequeless-query/compare/query-field-v0.1.1...query-field-v0.1.2) (2026-11-28)
 
 

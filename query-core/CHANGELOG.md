@@ -3,6 +3,9 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.1.1
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.0
+
 ## [0.2.3](https://github.com/sequeless/sequeless-query/compare/query-core-v0.2.2...query-core-v0.2.3) (2026-11-29)
 
 
