@@ -1,1 +1,1 @@
-{"query-core":"0.2.4","query-field":"0.2.0","query-field-testfixtures":"0.2.2","query-postgres-jsonb-adapter":"0.4.0","query-schema-adapter":"0.5.0","query-spring-boot-autoconfig":"0.7.1","query-testkit":"0.4.0"}
+{"query-core":"0.3.0","query-field":"0.2.0","query-field-testfixtures":"0.3.0","query-postgres-jsonb-adapter":"0.4.1","query-schema-adapter":"0.5.0","query-spring-boot-autoconfig":"0.8.0","query-testkit":"0.4.1"}

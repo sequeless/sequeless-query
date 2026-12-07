@@ -11,7 +11,7 @@
 
   <groupId>org.sequeless</groupId>
   <artifactId>query-field-testfixtures</artifactId>
-  <version>0.2.2</version>
+  <version>0.3.0</version>
   <packaging>jar</packaging>
 
   <name>query-field-testfixtures</name>
