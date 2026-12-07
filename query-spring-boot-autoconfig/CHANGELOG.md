@@ -19,6 +19,12 @@
     * org.sequeless:query-core bumped to 0.2.3,
     * org.sequeless:query-postgres-jsonb-adapter bumped to 0.2.3
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.0,
+    * org.sequeless:query-postgres-jsonb-adapter bumped to 0.4.0,
+    * org.sequeless:query-schema-adapter bumped to 0.5.0,
+    * org.sequeless:query-core bumped to 0.2.4
+
 ## [0.7.0](https://github.com/sequeless/sequeless-query/compare/query-spring-boot-autoconfig-v0.6.1...query-spring-boot-autoconfig-v0.7.0) (2026-11-29)
 
 

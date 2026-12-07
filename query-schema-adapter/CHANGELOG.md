@@ -3,6 +3,19 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.1.1
 
+## [0.5.0](https://github.com/sequeless/sequeless-query/compare/query-schema-adapter-v0.4.0...query-schema-adapter-v0.5.0) (2026-12-07)
+
+
+### Features
+
+* **query:** add a state field over the state column ([8ee3645](https://github.com/sequeless/sequeless-query/commit/8ee36455f0f8ebfea5ee3b7ca5656f898ca9927f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.0
+
 ## [0.4.0](https://github.com/sequeless/sequeless-query/compare/query-schema-adapter-v0.3.0...query-schema-adapter-v0.4.0) (2026-11-28)
 
 

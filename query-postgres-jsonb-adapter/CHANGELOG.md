@@ -9,6 +9,21 @@
     * org.sequeless:query-core bumped to 0.2.3,
     * org.sequeless:query-testkit bumped to 0.2.3
 
+## [0.4.0](https://github.com/sequeless/sequeless-query/compare/query-postgres-jsonb-adapter-v0.3.0...query-postgres-jsonb-adapter-v0.4.0) (2026-12-07)
+
+
+### Features
+
+* **query:** add a state field over the state column ([8ee3645](https://github.com/sequeless/sequeless-query/commit/8ee36455f0f8ebfea5ee3b7ca5656f898ca9927f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.0,
+    * org.sequeless:query-testkit bumped to 0.4.0,
+    * org.sequeless:query-core bumped to 0.2.4
+
 ## [0.3.0](https://github.com/sequeless/sequeless-query/compare/query-postgres-jsonb-adapter-v0.2.3...query-postgres-jsonb-adapter-v0.3.0) (2026-11-29)
 
 
