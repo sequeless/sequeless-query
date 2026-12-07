@@ -50,6 +50,7 @@ import org.sequeless.query.field.api.OntologyVersionRef;
 import org.sequeless.query.field.api.OperatorRestriction;
 import org.sequeless.query.field.api.Relationship;
 import org.sequeless.query.field.api.StampMode;
+import org.sequeless.query.field.api.StateField;
 import org.sequeless.query.field.api.TraversalConfig;
 import org.sequeless.query.field.api.VersionPolicy;
 import org.sequeless.query.field.spi.FieldSource;
@@ -72,8 +73,8 @@ class SchemaFieldSourceTest {
                                 attribute("age", Datatype.INTEGER, false, false))),
                 "Person");
 
-        assertThat(scope.facets()).hasSize(2);
-        Field name = scope.facets().get(0);
+        assertThat(propertyFields(scope)).hasSize(2);
+        Field name = propertyFields(scope).get(0);
         assertThat(name.path()).isEqualTo(path(segment("name", null)));
         assertThat(name.type()).isEqualTo(FieldType.STRING);
         assertThat(name.nativeDatatypeIri()).isEqualTo(XSD_STRING);
@@ -87,7 +88,7 @@ class SchemaFieldSourceTest {
         assertThat(name.definedInVersions()).containsExactly(V1);
         assertThat(name.conflict()).isEmpty();
 
-        Field age = scope.facets().get(1);
+        Field age = propertyFields(scope).get(1);
         assertThat(age.type()).isEqualTo(FieldType.INTEGER);
         assertThat(age.capabilities()).isEqualTo(new Capabilities(true, false, false, false));
     }
@@ -133,7 +134,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Person");
 
-        assertThat(scope.facets())
+        assertThat(propertyFields(scope))
                 .extracting(field -> field.capabilities().sortable())
                 .containsExactly(true, true, false, false, false);
     }
@@ -251,7 +252,7 @@ class SchemaFieldSourceTest {
                         concreteType("Company", attribute("legalName", Datatype.STRING, true, true))),
                 "Person");
 
-        Field employer = scope.facets().get(0);
+        Field employer = propertyFields(scope).get(0);
         assertThat(employer.type()).isEqualTo(FieldType.OBJECT_REF);
         assertThat(employer.nativeDatatypeIri()).isNull();
         assertThat(employer.path()).isEqualTo(path(segment("employer", "Company")));
@@ -289,9 +290,11 @@ class SchemaFieldSourceTest {
                 .toArray(PropertyDefinition[]::new);
         FieldScope scope = resolve(schema(1, concreteType("Person", attributes)), "Person");
 
-        assertThat(scope.facets()).hasSize(datatypes.length);
+        assertThat(propertyFields(scope)).hasSize(datatypes.length);
         for (int i = 0; i < datatypes.length; i++) {
-            assertThat(scope.facets().get(i).type()).as(datatypes[i].name()).isEqualTo(expected.get(datatypes[i]));
+            assertThat(propertyFields(scope).get(i).type())
+                    .as(datatypes[i].name())
+                    .isEqualTo(expected.get(datatypes[i]));
         }
     }
 
@@ -346,7 +349,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Person");
 
-        assertThat(scope.facets())
+        assertThat(propertyFields(scope))
                 .extracting(Field::cardinality)
                 .containsExactly(
                         Cardinality.MANY,
@@ -453,9 +456,51 @@ class SchemaFieldSourceTest {
             FieldScope scope = source.resolve(request(TENANT, "Person", policy, TraversalConfig.defaults()));
 
             assertThat(scope.ontologyVersions()).as(policy.toString()).containsExactly(V3);
-            assertThat(scope.facets()).hasSize(1);
-            assertThat(scope.facets().get(0).definedInVersions()).containsExactly(V3);
+            assertThat(propertyFields(scope)).hasSize(1);
+            assertThat(propertyFields(scope).get(0).definedInVersions()).containsExactly(V3);
         }
+    }
+
+    @Test
+    void everyRootScopeEndsWithTheStateField() {
+        Field state = StateField.field(Set.of(V1));
+
+        FieldScope person =
+                resolve(schema(1, concreteType("Person", attribute("name", Datatype.STRING, true, true))), "Person");
+        FieldScope place = resolve(schema(1, concreteType("Place")), "Place");
+
+        assertThat(person.facets()).hasSize(2).endsWith(state);
+        assertThat(place.facets()).containsExactly(state);
+    }
+
+    @Test
+    void aPropertyWithTheStateIriSuppressesTheStateField() {
+        AttributeDefinition ownState = new AttributeDefinition(
+                StateField.IRI,
+                label("state"),
+                org.sequeless.ontology.schema.api.Cardinality.optional(),
+                true,
+                false,
+                false,
+                false,
+                false,
+                DisplayHints.none(),
+                Datatype.STRING);
+
+        FieldScope scope = resolve(schema(1, concreteType("Task", ownState)), "Task");
+
+        assertThat(scope.facets()).hasSize(1);
+        assertThat(scope.facets().get(0).nativeDatatypeIri()).isEqualTo(XSD_STRING);
+        assertThat(scope.facets()).doesNotContain(StateField.field(Set.of(V1)));
+    }
+
+    @Test
+    void describeOfTheStatePathReturnsTheStateField() {
+        FieldSource source = source(schema(1, concreteType("Person", attribute("name", Datatype.STRING, true, true))));
+
+        Field field = source.describe(request("Person"), StateField.PATH);
+
+        assertThat(field).isEqualTo(StateField.field(Set.of(V1)));
     }
 
     @Test
@@ -559,12 +604,13 @@ class SchemaFieldSourceTest {
         FieldScope expanded = source.expand(root, path(segment("employer", "Company")));
 
         // Company has two properties, so expansion adds two Fields after the root's own.
-        assertThat(expanded.facets()).hasSize(root.facets().size() + 2);
-        assertThat(expanded.facets().subList(0, root.facets().size())).isEqualTo(root.facets());
-        Field legalName = expanded.facets().get(root.facets().size());
+        assertThat(propertyFields(expanded)).hasSize(propertyFields(root).size() + 2);
+        assertThat(propertyFields(expanded).subList(0, propertyFields(root).size()))
+                .isEqualTo(propertyFields(root));
+        Field legalName = propertyFields(expanded).get(propertyFields(root).size());
         assertThat(legalName.path().asSlugPath()).isEqualTo("employer.legalName");
         assertThat(legalName.type()).isEqualTo(FieldType.STRING);
-        Field headquarters = expanded.facets().get(root.facets().size() + 1);
+        Field headquarters = propertyFields(expanded).get(propertyFields(root).size() + 1);
         assertThat(headquarters.path().asSlugPath()).isEqualTo("employer.headquarters");
         assertThat(headquarters.type()).isEqualTo(FieldType.OBJECT_REF);
         assertThat(expanded.relationships()).hasSize(root.relationships().size() + 1);
@@ -575,6 +621,25 @@ class SchemaFieldSourceTest {
         assertThat(expanded.stamp()).isEqualTo(root.stamp());
         assertThat(expanded.request()).isEqualTo(root.request());
         assertThat(expanded.concreteTypes()).isEqualTo(root.concreteTypes());
+    }
+
+    @Test
+    void expandKeepsTheStateField() {
+        FieldSource source = source(schema(
+                1,
+                concreteType(
+                        "Person", attribute("name", Datatype.STRING, true, true), relationship("employer", "Company")),
+                concreteType("Company", attribute("legalName", Datatype.STRING, true, true))));
+        FieldScope root = source.resolve(request("Person"));
+        Field state = StateField.field(Set.of(V1));
+
+        FieldScope expanded = source.expand(root, path(segment("employer", "Company")));
+
+        assertThat(expanded.facets()).contains(state);
+        assertThat(expanded.facets().indexOf(state)).isEqualTo(root.facets().indexOf(state));
+        // The Fields expand adds are appended after the state Field, which keeps its place from resolve.
+        assertThat(expanded.facets().indexOf(facetNamed(expanded, "employer.legalName")))
+                .isGreaterThan(expanded.facets().indexOf(state));
     }
 
     @Test
@@ -681,7 +746,7 @@ class SchemaFieldSourceTest {
                         concreteType("Person")),
                 "Work");
 
-        assertThat(scope.facets())
+        assertThat(propertyFields(scope))
                 .extracting(field -> field.path().asSlugPath())
                 .containsExactlyInAnyOrder("owner", "assignee");
         assertThat(scope.relationships()).extracting(Relationship::slug).containsExactly("assignee");
@@ -720,7 +785,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         assertThat(facetNamed(scope, "status").capabilities()).isEqualTo(new Capabilities(true, true, false, true));
     }
 
@@ -754,7 +819,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         Field title = facetNamed(scope, "title");
         assertThat(title.capabilities()).isEqualTo(new Capabilities(true, true, true, true));
         assertThat(title.cardinality()).isEqualTo(Cardinality.SINGLE);
@@ -806,7 +871,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         Field status = facetNamed(scope, "status");
         assertThat(status.capabilities()).isEqualTo(new Capabilities(true, true, true, true));
         assertThat(status.conflict()).isEmpty();
@@ -841,7 +906,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         Field status = facetNamed(scope, "status");
         assertThat(status.capabilities()).isEqualTo(new Capabilities(false, false, false, false));
         assertThat(status.type()).isEqualTo(FieldType.UNKNOWN);
@@ -877,7 +942,7 @@ class SchemaFieldSourceTest {
                         type("Student", false, List.of("Person"), attribute("school", Datatype.STRING, true, true))),
                 "Person");
 
-        assertThat(scope.facets())
+        assertThat(propertyFields(scope))
                 .extracting(field -> field.path().asSlugPath())
                 .containsExactlyInAnyOrder("name", "school");
         assertThat(scope.concreteTypes()).containsExactlyInAnyOrder(classRef("Person"), classRef("Student"));
@@ -923,7 +988,7 @@ class SchemaFieldSourceTest {
                                         true))),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         Field status = facetNamed(scope, "status");
         assertThat(status.capabilities()).isEqualTo(new Capabilities(false, false, false, false));
         assertThat(status.capabilities().sortable()).isFalse();
@@ -987,7 +1052,7 @@ class SchemaFieldSourceTest {
                         concreteType("Person")),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         assertThat(facetNamed(scope, "owner").capabilities()).isEqualTo(new Capabilities(false, false, false, false));
         assertThat(scope.relationships()).isEmpty();
     }
@@ -1004,7 +1069,7 @@ class SchemaFieldSourceTest {
                         concreteType("Company")),
                 "Work");
 
-        assertThat(scope.facets()).hasSize(1);
+        assertThat(propertyFields(scope)).hasSize(1);
         Field owner = facetNamed(scope, "owner");
         assertThat(owner.capabilities()).isEqualTo(new Capabilities(false, false, false, false));
         assertThat(owner.path().segments().get(0).targetClass()).isNull();
@@ -1143,7 +1208,7 @@ class SchemaFieldSourceTest {
 
         FieldScope expanded = source.expand(root, path(segment("assignee", "Person")));
 
-        assertThat(expanded.facets()).hasSize(root.facets().size() + 1);
+        assertThat(propertyFields(expanded)).hasSize(propertyFields(root).size() + 1);
         assertThat(facetNamed(expanded, "assignee.name").type()).isEqualTo(FieldType.STRING);
     }
 
@@ -1203,6 +1268,13 @@ class SchemaFieldSourceTest {
                 .filter(field -> field.path().asSlugPath().equals(slug))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no facet named " + slug + " in " + scope.facets()));
+    }
+
+    /** The facets of a scope without the state Field, for assertions about the root's properties. */
+    private static List<Field> propertyFields(FieldScope scope) {
+        return scope.facets().stream()
+                .filter(field -> !StateField.isState(field.path()))
+                .toList();
     }
 
     /** A request for {@code Person} that may hop once, with the revisit guard on, so only depth is in play. */

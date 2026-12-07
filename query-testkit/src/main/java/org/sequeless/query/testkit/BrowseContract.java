@@ -48,6 +48,7 @@ import org.sequeless.query.api.PropertyRef;
 import org.sequeless.query.api.Sort;
 import org.sequeless.query.field.api.FieldPath;
 import org.sequeless.query.field.api.FieldScope;
+import org.sequeless.query.field.api.StateField;
 import org.sequeless.query.spi.BrowsePort;
 
 /**
@@ -101,6 +102,10 @@ public abstract class BrowseContract {
     private static final PropertyRef PROJECT_STATUS = new PropertyRef(PROJECT_STATUS_IRI);
     private static final PropertyRef PERSON_NAME = new PropertyRef(PERSON_NAME_IRI);
     private static final PropertyRef PERSON_EMAIL = new PropertyRef(PERSON_EMAIL_IRI);
+
+    private static final String STATE_OPEN = "https://example.org/query-testkit#Open";
+    private static final String STATE_CLOSED = "https://example.org/query-testkit#Closed";
+    private static final String STATE_DRAFT = "https://example.org/query-testkit#Draft";
 
     // Unsigned order: ID_A < ID_B < ID_C < ID_D. The signed UUID.compareTo order would be D, B, A, C.
     private static final ObjectId ID_A = ObjectId.parse("00000000-0000-4000-7fff-ffffffffffff");
@@ -866,6 +871,93 @@ public abstract class BrowseContract {
                 env, scope, withFacets(new Page(0, 20), List.of(projectStatus)), FieldKey.encode(projectStatus));
     }
 
+    // -- Lifecycle state --------------------------------------------------------------------------
+
+    @Test
+    void stateFilterMatchesTheStateIri() {
+        Environment env = freshEnvironment();
+        FieldScope scope = QueryFixtures.withStateField(QueryFixtures.taskScope(TENANT));
+
+        ObjectId open = seedTaskInState(env, BASE, "Open task", STATE_OPEN);
+        seedTaskInState(env, BASE.plusSeconds(1), "Closed task", STATE_CLOSED);
+        seedTaskInState(env, BASE.plusSeconds(2), "Stateless task", null);
+
+        BrowseResult result =
+                env.browsePort().browse(scope, filtered(is(StateField.IRI, text(STATE_OPEN)), new Page(0, 20)));
+
+        assertThat(result.items()).extracting(ObjectView::id).containsExactly(open);
+        assertThat(result.total()).isEqualTo(1);
+    }
+
+    @Test
+    void stateFilterInMatchesSeveralIris() {
+        Environment env = freshEnvironment();
+        FieldScope scope = QueryFixtures.withStateField(QueryFixtures.taskScope(TENANT));
+
+        ObjectId open = seedTaskInState(env, BASE, "Open task", STATE_OPEN);
+        ObjectId draft = seedTaskInState(env, BASE.plusSeconds(1), "Draft task", STATE_DRAFT);
+        seedTaskInState(env, BASE.plusSeconds(2), "Closed task", STATE_CLOSED);
+
+        JsonNode states = JsonNodeFactory.instance.arrayNode().add(STATE_OPEN).add(STATE_DRAFT);
+        BrowseResult result = env.browsePort()
+                .browse(scope, filtered(Filters.field(StateField.IRI, "is in", states), new Page(0, 20)));
+
+        assertThat(result.items()).extracting(ObjectView::id).containsExactlyInAnyOrder(open, draft);
+        assertThat(result.total()).isEqualTo(2);
+    }
+
+    @Test
+    void stateSortOrdersByStateIriWithMissingLast() {
+        Environment env = freshEnvironment();
+        FieldScope scope = QueryFixtures.withStateField(QueryFixtures.taskScope(TENANT));
+
+        ObjectId open = seedTaskInState(env, BASE, "Open task", STATE_OPEN);
+        ObjectId closed = seedTaskInState(env, BASE.plusSeconds(1), "Closed task", STATE_CLOSED);
+        ObjectId stateless = seedTaskInState(env, BASE.plusSeconds(2), "Stateless task", null);
+        FieldPath state = QueryFixtures.facetPath(scope, "state");
+
+        BrowseResult ascending =
+                env.browsePort().browse(scope, withSorts(List.of(new Sort(state, Direction.ASC)), new Page(0, 20)));
+        assertThat(ascending.items()).extracting(ObjectView::id).containsExactly(closed, open, stateless);
+
+        BrowseResult descending =
+                env.browsePort().browse(scope, withSorts(List.of(new Sort(state, Direction.DESC)), new Page(0, 20)));
+        assertThat(descending.items()).extracting(ObjectView::id).containsExactly(stateless, open, closed);
+    }
+
+    @Test
+    void stateFacetCountsEachStateAndSkipsMissing() {
+        Environment env = freshEnvironment();
+        FieldScope scope = QueryFixtures.withStateField(QueryFixtures.taskScope(TENANT));
+
+        seedTaskInState(env, BASE, "Open one", STATE_OPEN);
+        seedTaskInState(env, BASE.plusSeconds(1), "Open two", STATE_OPEN);
+        seedTaskInState(env, BASE.plusSeconds(2), "Closed task", STATE_CLOSED);
+        seedTaskInState(env, BASE.plusSeconds(3), "Stateless task", null);
+
+        FieldPath state = QueryFixtures.facetPath(scope, "state");
+        BrowseResult result = env.browsePort().browse(scope, withFacets(new Page(0, 20), List.of(state)));
+
+        assertThat(result.total()).isEqualTo(4);
+        assertThat(result.facets().get(state))
+                .containsExactly(new FacetBucket(STATE_OPEN, 2), new FacetBucket(STATE_CLOSED, 1));
+    }
+
+    @Test
+    void stateFilterIsRejectedWhenTheScopeLacksTheStateField() {
+        Environment env = freshEnvironment();
+        FieldScope scope = QueryFixtures.taskScope(TENANT);
+        seedTaskInState(env, BASE, "Open task", STATE_OPEN);
+
+        // The in-memory port raises InvalidQueryException. The Postgres port raises its SQL render
+        // refusal for any unknown filter path (BrowseSql, outside this unit), so the shared case
+        // asserts only that a runtime refusal names the state IRI.
+        assertThatThrownBy(() ->
+                        env.browsePort().browse(scope, filtered(is(StateField.IRI, text(STATE_OPEN)), new Page(0, 20))))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining(StateField.IRI);
+    }
+
     // -- Fixture helpers --------------------------------------------------------------------------
 
     /** The filter is rejected before anything is read, with at least one problem named. */
@@ -1025,6 +1117,22 @@ public abstract class BrowseContract {
                         Value.text(status),
                         PRIORITY,
                         Value.integer(priority)));
+    }
+
+    /** Seeds a Task in the given lifecycle state IRI, or with no state when {@code stateIri} is {@code null}. */
+    private static ObjectId seedTaskInState(Environment env, Instant createdAt, String title, String stateIri) {
+        ObjectId id = ObjectId.random();
+        env.seeder()
+                .seed(ObjectViews.of(
+                        id,
+                        TASK_IRI,
+                        TENANT,
+                        1,
+                        Optional.ofNullable(stateIri),
+                        Map.of(TITLE, Value.text(title), PRIORITY, Value.integer(1)),
+                        createdAt,
+                        false));
+        return id;
     }
 
     private static void softDeletePerson(Environment env, ObjectId id, Instant createdAt, String name, String email) {

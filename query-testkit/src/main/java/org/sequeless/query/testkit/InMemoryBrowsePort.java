@@ -47,6 +47,7 @@ import org.sequeless.query.api.Sort;
 import org.sequeless.query.field.api.ClassRef;
 import org.sequeless.query.field.api.FieldPath;
 import org.sequeless.query.field.api.FieldScope;
+import org.sequeless.query.field.api.StateField;
 import org.sequeless.query.spi.BrowsePort;
 
 /**
@@ -132,7 +133,7 @@ public final class InMemoryBrowsePort implements BrowsePort {
     public BrowseResult browse(FieldScope scope, BrowseQuery query) {
         Objects.requireNonNull(scope, "scope must not be null");
         Objects.requireNonNull(query, "query must not be null");
-        rejectUnsupportedShapes(query);
+        rejectUnsupportedShapes(scope, query);
 
         Scan scan = new Scan(scope, query, store.all());
         List<ObjectView> ordered = scan.matching(Optional.empty()).stream()
@@ -214,10 +215,9 @@ public final class InMemoryBrowsePort implements BrowsePort {
         /** Facet buckets for one path: counted over the filter minus that path's own conjuncts. */
         List<FacetBucket> buckets(FieldPath facet) {
             String iri = iriOf(facet);
-            PropertyRef property = new PropertyRef(iri);
             Map<String, Long> counts = new HashMap<>();
             for (ObjectView view : matching(Optional.of(iri))) {
-                Value value = view.properties().get(property);
+                Value value = valueOf(view, iri);
                 if (value != null && isVisibleTarget(value)) {
                     counts.merge(lexical(value), 1L, Long::sum);
                 }
@@ -286,32 +286,39 @@ public final class InMemoryBrowsePort implements BrowsePort {
      * Rejects, with one {@link InvalidQueryException} that lists every problem, each shape this port
      * does not evaluate. Nothing is read when the query is rejected.
      */
-    private static void rejectUnsupportedShapes(BrowseQuery query) {
+    private static void rejectUnsupportedShapes(FieldScope scope, BrowseQuery query) {
+        // The state is a Field only in a scope that carries one, so a state path in any other scope is refused.
+        boolean stateInScope = scope.facets().stream().anyMatch(facet -> StateField.isState(facet.path()));
         List<String> problems = new ArrayList<>();
-        query.filter().ifPresent(filter -> collectFilterProblems(filter, problems));
+        query.filter().ifPresent(filter -> collectFilterProblems(filter, stateInScope, problems));
         for (Sort sort : query.sorts()) {
-            collectPathProblem(sort.path(), "sort", problems);
+            collectPathProblem(sort.path(), "sort", stateInScope, problems);
         }
         for (FieldPath facet : query.facets()) {
-            collectPathProblem(facet, "facet", problems);
+            collectPathProblem(facet, "facet", stateInScope, problems);
         }
         if (!problems.isEmpty()) {
             throw new InvalidQueryException(problems);
         }
     }
 
-    private static void collectFilterProblems(FilterNode node, List<String> problems) {
+    private static void collectFilterProblems(FilterNode node, boolean stateInScope, List<String> problems) {
         switch (node) {
-            case AndFilter and -> and.operands().forEach(operand -> collectFilterProblems(operand, problems));
-            case OrFilter or -> or.operands().forEach(operand -> collectFilterProblems(operand, problems));
-            case FieldFilter field -> collectFieldFilterProblems(field, problems);
+            case AndFilter and ->
+                and.operands().forEach(operand -> collectFilterProblems(operand, stateInScope, problems));
+            case OrFilter or ->
+                or.operands().forEach(operand -> collectFilterProblems(operand, stateInScope, problems));
+            case FieldFilter field -> collectFieldFilterProblems(field, stateInScope, problems);
             default -> problems.add(node.getClass().getSimpleName() + " is not evaluated by the in-memory browse port");
         }
     }
 
-    private static void collectFieldFilterProblems(FieldFilter filter, List<String> problems) {
+    private static void collectFieldFilterProblems(FieldFilter filter, boolean stateInScope, List<String> problems) {
         if (filter.path().contains("|")) {
             problems.add("traversal path " + filter.path() + " is not evaluated by the in-memory browse port");
+        }
+        if (StateField.IRI.equals(filter.path()) && !stateInScope) {
+            problems.add("filter on " + StateField.IRI + " needs the state Field in the scope");
         }
         Optional<OperatorDefinition> operator = OPERATORS.findByCanonicalOrAlias(filter.op());
         if (operator.isEmpty()) {
@@ -322,20 +329,32 @@ public final class InMemoryBrowsePort implements BrowsePort {
         }
     }
 
-    private static void collectPathProblem(FieldPath path, String role, List<String> problems) {
+    private static void collectPathProblem(FieldPath path, String role, boolean stateInScope, List<String> problems) {
         if (path.segments().size() != 1) {
             problems.add(role + " on traversal path " + FieldKey.encode(path)
                     + " is not evaluated by the in-memory browse port");
+        } else if (StateField.isState(path) && !stateInScope) {
+            problems.add(role + " on " + StateField.IRI + " needs the state Field in the scope");
         }
     }
 
     /** Ascending puts a missing value last and descending puts it first. */
     private static Comparator<ObjectView> sortBy(Sort sort) {
-        PropertyRef property = new PropertyRef(iriOf(sort.path()));
+        String iri = iriOf(sort.path());
         Comparator<Value> values = Comparator.nullsLast(InMemoryBrowsePort::compareValues);
-        Comparator<ObjectView> ascending =
-                Comparator.comparing((ObjectView view) -> view.properties().get(property), values);
+        Comparator<ObjectView> ascending = Comparator.comparing((ObjectView view) -> valueOf(view, iri), values);
         return sort.direction() == Direction.ASC ? ascending : ascending.reversed();
+    }
+
+    /**
+     * The value of the property {@code iri} on {@code view}. The state Field is not a property: it reads the view's
+     * state as text, and an object with no state has no value.
+     */
+    private static Value valueOf(ObjectView view, String iri) {
+        if (StateField.IRI.equals(iri)) {
+            return view.state().map(Value::text).orElse(null);
+        }
+        return view.properties().get(new PropertyRef(iri));
     }
 
     private static boolean matches(FilterNode node, ObjectView view) {
@@ -353,7 +372,7 @@ public final class InMemoryBrowsePort implements BrowsePort {
 
     /** The FieldFilter's path is a direct property IRI: traversal paths were rejected before the read. */
     private static boolean fieldMatches(FieldFilter filter, ObjectView view) {
-        Value actual = view.properties().get(new PropertyRef(filter.path()));
+        Value actual = valueOf(view, filter.path());
         String operator = canonicalOperator(filter.op());
         return switch (operator) {
             case "exists" -> actual != null;

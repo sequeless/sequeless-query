@@ -1,5 +1,6 @@
 package org.sequeless.query.testkit;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import org.sequeless.query.field.api.OntologyVersionRef;
 import org.sequeless.query.field.api.OperatorRestriction;
 import org.sequeless.query.field.api.PathSegment;
 import org.sequeless.query.field.api.Relationship;
+import org.sequeless.query.field.api.StateField;
 import org.sequeless.query.field.api.TraversalConfig;
 import org.sequeless.query.field.api.VersionPolicy;
 import org.sequeless.query.field.testfixtures.ClassFixture;
@@ -281,6 +283,26 @@ public final class QueryFixtures {
                 scope.stamp(),
                 scope.ontologyVersions(),
                 concreteTypes,
+                scope.request());
+    }
+
+    /**
+     * The scope with the state Field appended to its facets, as a root scope of the schema adapter carries it. The
+     * in-memory field source has no state Field, so the contract tests of the state add it here.
+     *
+     * @param scope the scope to extend
+     * @return the scope, with {@link StateField#field} last among its facets
+     */
+    public static FieldScope withStateField(FieldScope scope) {
+        List<Field> facets = new ArrayList<>(scope.facets());
+        facets.add(StateField.field(scope.ontologyVersions()));
+        return new FieldScope(
+                scope.root(),
+                facets,
+                scope.relationships(),
+                scope.stamp(),
+                scope.ontologyVersions(),
+                scope.concreteTypes(),
                 scope.request());
     }
 
