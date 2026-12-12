@@ -6,6 +6,9 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.2.0
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.1
+
 ## [0.3.0](https://github.com/sequeless/sequeless-query/compare/query-field-testfixtures-v0.2.2...query-field-testfixtures-v0.3.0) (2026-12-07)
 
 

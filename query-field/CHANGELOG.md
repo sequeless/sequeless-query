@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/sequeless/sequeless-query/compare/query-field-v0.2.0...query-field-v0.2.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* use the sequeless.org namespace IRIs ([1f5ee17](https://github.com/sequeless/sequeless-query/commit/1f5ee17786e13bffce617d0c256ad195e906e3d8))
+
 ## [0.2.0](https://github.com/sequeless/sequeless-query/compare/query-field-v0.1.2...query-field-v0.2.0) (2026-12-07)
 
 

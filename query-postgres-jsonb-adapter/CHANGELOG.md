@@ -13,6 +13,11 @@
     * org.sequeless:query-core bumped to 0.3.0,
     * org.sequeless:query-testkit bumped to 0.4.1
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.1,
+    * org.sequeless:query-core bumped to 0.3.1,
+    * org.sequeless:query-testkit bumped to 0.5.1
+
 ## [0.5.0](https://github.com/sequeless/sequeless-query/compare/query-postgres-jsonb-adapter-v0.4.1...query-postgres-jsonb-adapter-v0.5.0) (2026-12-07)
 
 
