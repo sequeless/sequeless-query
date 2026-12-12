@@ -18,7 +18,7 @@ import java.util.UUID;
 public final class StateField {
 
     /** The IRI of the state Field, which is also the key it is registered under. */
-    public static final String IRI = "https://sequeless.dev/ns/query#state";
+    public static final String IRI = "https://sequeless.org/ns/query#state";
 
     /** The registry key of the state Field, the encoded form of {@link #PATH}. */
     public static final String KEY = IRI;
