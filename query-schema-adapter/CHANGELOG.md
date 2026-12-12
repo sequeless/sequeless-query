@@ -3,6 +3,9 @@
 * The following workspace dependencies were updated
     * org.sequeless:query-field bumped to 0.1.1
 
+* The following workspace dependencies were updated
+    * org.sequeless:query-field bumped to 0.2.1
+
 ## [0.5.0](https://github.com/sequeless/sequeless-query/compare/query-schema-adapter-v0.4.0...query-schema-adapter-v0.5.0) (2026-12-07)
 
 
