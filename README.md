@@ -52,13 +52,13 @@ Every module is pre-1.0. Each module has its own version. release-please sets th
 
 | Module | Version |
 |---|---|
-| `query-field` | 0.1.2 |
-| `query-field-testfixtures` | 0.2.1 |
-| `query-core` | 0.2.3 |
-| `query-schema-adapter` | 0.4.0 |
-| `query-postgres-jsonb-adapter` | 0.3.0 |
-| `query-testkit` | 0.3.0 |
-| `query-spring-boot-autoconfig` | 0.7.0 |
+| `query-field` | 0.2.1 |
+| `query-field-testfixtures` | 0.4.0 |
+| `query-core` | 0.4.0 |
+| `query-schema-adapter` | 0.6.0 |
+| `query-postgres-jsonb-adapter` | 0.6.0 |
+| `query-testkit` | 0.6.0 |
+| `query-spring-boot-autoconfig` | 0.10.0 |
 
 ## Build and test
 
@@ -90,6 +90,8 @@ make test     # unit tests only
   - [Direction](docs/direction.md): merged work by theme and open dependency updates.
 - **Concepts:** [GLOSSARY.md](GLOSSARY.md) defines the terms of this repository.
 - [CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, the workflow and the commit format.
+
+Decisions are recorded in [docs/adr](docs/adr).
 
 ## Related repositories
 
