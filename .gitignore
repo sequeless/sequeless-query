@@ -1,6 +1,5 @@
 # Maven
 target/
-!.mvn/wrapper/maven-wrapper.jar
 .flattened-pom.xml
 
 # IDE
@@ -17,6 +16,8 @@ Thumbs.db
 
 # Env / secrets
 .env
+.env.*
+!.env.example
 *.local
 
 # Build logs / misc
